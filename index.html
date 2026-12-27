@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>Rohit Kumar Building Works</title>
+<style>
+  :root{--bg:#0e1320;--card:#1b2433;--line:#334155;--text:#fff;--mute:#9aa6b8;--or:#ff7a0f;--gr:#3ecf6e}
+  body.light{--bg:#f1f4f9;--card:#fff;--line:#dbe2ec;--text:#111827;--mute:#64748b;--gr:#15803d}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,'Segoe UI',sans-serif;font-size:16px;padding-bottom:90px}
+  header{display:flex;gap:10px;align-items:center;padding:14px;background:#111a2b;color:#fff;border-bottom:3px solid var(--or)}
+  .logo{width:52px;height:52px;border-radius:14px;background:var(--or);display:grid;place-items:center;font-size:22px;font-weight:800;flex:none}
+  header h1{margin:0;font-size:17px;line-height:1.25;flex:1} header h1 span{color:var(--or);display:block}
+  header small{display:block;color:#3ecf6e;font-weight:400;font-size:12px}
+  header button{width:auto;margin:0;padding:8px 10px;border-radius:99px;background:#ffffff1c;font-size:14px}
+  main{max-width:480px;margin:auto;padding:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+  h3{margin:4px 0 10px;font-size:17px}
+  .stats,.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+  .stats div{border:1px solid var(--line);border-radius:14px;padding:10px 4px}
+  .stats b{display:block;font-size:24px} .stats small,small{color:var(--mute);font-size:13px}
+  .g{color:var(--gr)} .o{color:var(--or)}
+  input,select{width:100%;margin-top:8px;padding:13px;font-size:16px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+  input[type=checkbox]{width:auto;margin-right:8px}
+  button{width:100%;margin-top:8px;padding:12px;border:0;border-radius:14px;background:var(--or);color:#fff;font-weight:700;font-size:16px;font-family:inherit}
+  button.alt{background:var(--card);color:var(--text);border:1px solid var(--line)}
+  button.on{background:var(--or);color:#fff;border-color:var(--or)}
+  button:disabled{opacity:.5}
+  .chips{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px} .chips button{width:auto;flex:none;border-radius:99px;margin:0;padding:10px 15px}
+  .row{display:flex;gap:12px;align-items:center}
+  .av{width:54px;height:54px;border-radius:14px;background:linear-gradient(135deg,#ff7a0f,#c2410c);display:grid;place-items:center;font-size:24px;font-weight:700;color:#fff;flex:none}
+  .grow{flex:1;min-width:0} .right{text-align:right}
+  .tag{display:inline-block;border:1px solid #ff7a0f66;color:var(--or);border-radius:8px;padding:2px 8px;font-size:13px;margin-top:4px}
+  summary{padding-top:10px;color:var(--or);font-weight:700}
+  nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);border-radius:22px 22px 0 0}
+  nav button{background:none;color:var(--mute);margin:0;font-size:12px;padding:10px 0} nav button b{display:block;font-size:22px} nav button.on{background:none;color:var(--or)}
+  #msg{position:fixed;left:14px;right:14px;bottom:92px;background:#111827;color:#ffd27a;border:1px solid var(--or);border-radius:12px;padding:10px;text-align:center}
+  #msg:empty{display:none}
+  textarea{width:100%;margin-top:8px;padding:13px;font:inherit;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+  .av img{width:100%;height:100%;object-fit:cover;border-radius:14px} .av{overflow:hidden}
+  img.proof{width:100%;border-radius:14px;margin-top:8px}
+  .scroll{overflow-x:auto} table{border-collapse:collapse;font-size:13px;text-align:center}
+  td,th{border:1px solid var(--line);padding:6px;min-width:34px} td:first-child,th:first-child{position:sticky;left:0;background:var(--card);text-align:left;min-width:110px}
+  #print{display:none}
+  @media print{header,main,nav,#msg{display:none} body{background:#fff;color:#000;padding:0} #print{display:block} #print td,#print th{border:1px solid #999;background:#fff;position:static}}
+</style>
+</head>
+<body>
+<header></header>
+<main></main>
+<p id="msg" role="status"></p>
+<nav></nav>
+<div id="print"></div>
+<script>
+// Apps Script deploy karne par jo /exec wala link milega, wo yahan daalein.
+const API = 'https://script.google.com/macros/s/AKfycbz8IK9u6IX0H6ClmL8EAi2xkqUAyIuXnlTF6c9vuVZWCq7ONIKmbeV8h-P5ZLpC1Z3t/exec';
+
+const $ = s => document.querySelector(s);
+const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
+let token = store.get('rk-token'), lang = store.get('rk-lang') || 'hi', light = !!store.get('rk-light');
+let viewMonth = '', data = null, names = [], tab = 'home', filter = 'all', query = '', busy = false;
+const L = (hi, en) => lang === 'hi' ? hi : en;
+
+function el(tag, props, ...kids) {
+  const e = Object.assign(document.createElement(tag), props || {});
+  e.append(...kids.filter(k => k !== null && k !== undefined && k !== false));
+  return e;
+}
+const div = (className, ...k) => el('div', { className }, ...k);
+const card = (...k) => div('card', ...k);
+const small = t => el('small', null, t);
+const h3 = t => el('h3', null, t);
+const input = (placeholder, p) => el('input', { placeholder, ...p });
+const select = (options, value) => { const s = el('select', null, ...options.map(([v, l]) => el('option', { value: v }, l))); if (value !== undefined) s.value = value; return s; };
+const rs = n => '₹' + Math.round(n).toLocaleString('en-IN');
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+async function api(action, body) {
+  const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action, token, month: viewMonth, ...body }) });
+  const r = await res.json();
+  if (!r.ok) {
+    if (r.error === 'LOGIN') { await logout(); throw new Error(L('Dobara login karein', 'Please log in again')); }
+    throw new Error(r.error);
+  }
+  return r.data;
+}
+// Double tap band, aur save na ho to saaf error.
+async function run(fn) {
+  if (busy) return;
+  busy = true; $('#msg').textContent = L('रुको...', 'Wait...');
+  try { await fn(); $('#msg').textContent = ''; }
+  catch (e) { $('#msg').textContent = '❌ ' + e.message; }
+  finally { busy = false; }
+}
+const btn = (label, fn, cls) => el('button', { className: cls || '', onclick: () => run(fn) }, label);
+const tap = (label, fn, cls) => el('button', { className: cls || 'alt', onclick: fn }, label);
+const send = async (action, body) => { data = await api(action, body); render(); };
+async function logout() { viewMonth = ''; token = null; data = null; tab = 'home'; store.set('rk-token'); names = await api('names'); render(); }
+
+function header() {
+  const h1 = el('h1', null, 'ROHIT KUMAR', el('span', null, 'BUILDING WORKS'), small(navigator.onLine ? '● Online' : '○ Offline'));
+  h1.lastChild.style.color = navigator.onLine ? '#3ecf6e' : '#ff7a0f';
+  $('header').replaceChildren(div('logo', 'RK'), h1,
+    tap(light ? '🌙' : '☀️', () => { light = !light; store.set('rk-light', light ? '1' : ''); render(); }, ' '),
+    tap(L('EN', 'हिंदी'), () => { lang = L('en', 'hi'); store.set('rk-lang', lang); render(); }, ' '),
+    ...(token ? [tap('⏻', () => run(logout), ' ')] : []));
+}
+
+// Search + All / Mistri / Labour / Senior wali list
+function peopleList(list, draw) {
+  const box = div(''), chips = div('chips');
+  const search = input('🔍 ' + L('नाम या काम खोजें', 'Search name or role'), { value: query });
+  const fill = () => {
+    const q = query.toLowerCase();
+    box.replaceChildren(...list.filter(p => (filter === 'all' || (filter === 'senior' ? p.senior : p.cat === filter)) &&
+      (p.naam + ' ' + p.title).toLowerCase().includes(q)).map(draw));
+    chips.replaceChildren(...[['all', 'All'], ['mistri', '👷 Mistri'], ['labour', '🧱 Labour'], ['senior', '⭐ Senior']]
+      .map(([v, l]) => tap(l, () => { filter = v; fill(); }, filter === v ? 'on' : 'alt')));
+  };
+  search.oninput = () => { query = search.value; fill(); };
+  fill();
+  return div('', search, el('br'), chips, box);
+}
+const personRow = (p, right) => div('row', div('av', p.pic ? el('img', { src: p.pic, alt: '' }) : (p.naam || '?')[0].toUpperCase()),
+  div('grow', el('b', null, p.naam), el('br'), el('span', { className: 'tag' }, (p.cat === 'mistri' ? '👷 ' : '🧱 ') + (p.title || (p.cat === 'mistri' ? 'Mistri' : 'Labour')))),
+  right || null);
+
+function loginScreen() {
+  const pick = p => {
+    const pin = input('PIN', { type: 'password', inputMode: 'numeric', maxLength: 6 });
+    $('main').replaceChildren(card(personRow(p), pin,
+      btn(L('अंदर जाएं →', 'Enter →'), async () => { token = (await api('login', { wid: p.id, pin: pin.value })).token; store.set('rk-token', token); await send('me'); }),
+      tap(L('वापस', 'Back'), render)));
+  };
+  const draw = p => { const c = card(personRow(p)); c.onclick = () => pick(p); return c; };
+  const owner = names.find(n => n.owner);
+  $('main').replaceChildren(h3(L('अपना नाम चुनें', 'Select your name')), peopleList(names.filter(n => !n.owner), draw),
+    ...(owner ? [tap('🔒 Owner login', () => pick({ ...owner, title: 'Owner' }))] : []));
+}
+
+// Photo ko chhota karke bhejte hain taaki data kam lage
+function photoInput(label, max = 900) {
+  const file = el('input', { type: 'file', accept: 'image/*' });
+  file.read = async () => {
+    if (!file.files[0]) return '';
+    const img = await createImageBitmap(file.files[0]), k = Math.min(1, max / Math.max(img.width, img.height));
+    const c = el('canvas', { width: img.width * k, height: img.height * k });
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.65);
+  };
+  return [el('p', null, '📷 ' + label), file];
+}
+const viewPhoto = id => { const box = div(''); box.append(btn('📷 ' + L('फोटो देखें', 'View photo'), async () => {
+  box.replaceChildren(el('img', { className: 'proof', src: (await api('photo', { id })).src })); }, 'alt')); return box; };
+// Buttons ka group: ek chunna hai
+function choice(options, value, onPick) {
+  const box = div('grid'), o = { box, value };
+  o.draw = () => box.replaceChildren(...options.map(([v, l]) => tap(l, () => { o.value = v; o.draw(); if (onPick) onPick(v); }, o.value === v ? 'on' : 'alt')));
+  o.draw();
+  return o;
+}
+const TYPE = () => [['dihadi', L('🟢 दिहाड़ी', '🟢 Dihadi')], ['theka', L('🏗️ ठेका', '🏗️ Theka')], ['mix', L('🔀 मिक्स', '🔀 Mix')]];
+const OT = () => [[0, L('OT नहीं', 'No OT')], ...[2, 4, 6, 8].map(n => [n, n + L(' घंटे', 'h')])];
+const BASE = () => [[8, L('पूरा दिन', 'Full day')], [4, L('आधा दिन', 'Half day')]];
+const mainSites = () => data.sites.filter(s => !s.parent && s.active === '1');
+const thekaSelect = v => select([2, 4, 6].map(n => [n, L(`इसमें ठेका ${n} घंटे`, `${n}h of it theka`)]), v || 4);
+
+function markForm(people) {
+  const who = people ? select(people.map(p => [p.id, p.naam + (p.title ? ' (' + p.title + ')' : '')])) : null;
+  const date = input('', { type: 'date', value: data.today, max: data.today });
+  const thekaBox = div(''), theka = thekaSelect();
+  const type = choice(TYPE(), 'dihadi', v => thekaBox.replaceChildren(...(v === 'mix' ? [theka] : [])));
+  const sites = mainSites(), locBox = div('');
+  let loc = select([['', '']]);
+  const fillLoc = id => { loc = select([['', L('-- लोकेशन चुनें (वैकल्पिक) --', '-- Location (optional) --')],
+    ...data.sites.filter(s => s.parent === id && s.active === '1').map(s => [s.naam, '📍 ' + s.naam])]); locBox.replaceChildren(loc); };
+  const site = choice(sites.map(s => [s.id, s.naam]), (sites[0] || {}).id, fillLoc);
+  fillLoc(site.value);
+  const base = choice(BASE(), 8), ot = choice(OT(), 0);
+  const note = el('textarea', { rows: 2, placeholder: L('आज क्या काम किया?', 'What work did you do?') });
+  const quick = div('chips', ...['🧱 Plaster', '📐 Tile', '🔧 Repair', '🧹 Shifting'].map(t => tap(t, () => { note.value = (note.value + ' ' + t.slice(t.indexOf(' ') + 1)).trim(); })));
+  const [plabel, photo] = photoInput(L('काम / सेल्फी फोटो (वैकल्पिक)', 'Work / selfie photo (optional)'));
+  return card(h3(people ? '👷 ' + L('साथी की हाज़िरी', 'Teammate attendance') : '📅 ' + L('आज की हाज़िरी', "Today's attendance")),
+    who, date, el('p', null, '1. ' + L('काम का प्रकार', 'Work type')), type.box, thekaBox,
+    el('p', null, L('साइट', 'Site')), site.box, locBox,
+    el('p', null, '2. ' + L('शिफ्ट', 'Shift')), base.box, el('p', null, '🌙 ' + L('नाइट ओवरटाइम', 'Night overtime')), ot.box,
+    el('br'), quick, note, plabel, photo,
+    btn('✅ ' + L('हाज़िरी भेजें', 'Send attendance'), async () => {
+      const pos = await new Promise(ok => navigator.geolocation ? navigator.geolocation.getCurrentPosition(
+        p => ok({ lat: p.coords.latitude, lng: p.coords.longitude }), () => ok({}), { timeout: 8000 }) : ok({}));
+      await send('mark', { wid: who ? who.value : '', date: date.value, type: type.value, theka: theka.value,
+        site: (sites.find(s => s.id === site.value) || {}).naam, loc: loc.value, base: base.value, ot: ot.value, note: note.value, photo: await photo.read(), ...pos });
+      alert(L('हाज़िरी भेज दी गई ✅', 'Attendance sent ✅'));
+    }));
+}
+
+const personById = id => (data.owner ? data.workers : data.people).find(w => w.id === id) || (id === data.me.id ? data.me : {});
+const nameOf = id => personById(id).naam || '?';
+const STATUS = { approved: ['✔ Approved', 'g'], pending: ['⏳ Pending', 'o'], rejected: ['✖ Rejected', 'o'] };
+const badge = s => el('span', { className: STATUS[s][1] }, STATUS[s][0]);
+const TNAME = { dihadi: 'Labour Supply', theka: 'Theka', mix: 'Mix' };
+const shiftText = r => (Number(r.hours) - Number(r.ot || 0) >= 8 ? L('पूरा दिन', 'Full Day') : L('आधा दिन', 'Half Day')) +
+  (Number(r.ot) ? ` + Night OT (${r.ot}h)` : '') + ' · ' + TNAME[r.type] + (r.type === 'mix' ? ` (theka ${r.theka}h)` : '');
+
+function editForm(r) {
+  const type = select(TYPE(), r.type), theka = thekaSelect(Number(r.theka)), base = select(BASE(), Number(r.hours) - Number(r.ot)), ot = select(OT(), Number(r.ot));
+  const names = [...new Set([...data.sites.filter(s => !s.parent).map(s => s.naam), r.site])], site = select(names.map(n => [n, n]), r.site);
+  return el('details', null, el('summary', null, '✏️ ' + L('बदलें', 'Edit')), type, theka, base, ot, site,
+    btn('Save', () => send('edit', { id: r.id, type: type.value, theka: theka.value, base: base.value, ot: ot.value, site: site.value })),
+    btn(L('यह हाज़िरी रद्द करें', 'Reject this entry'), async () => { if (confirm('Reject?')) await send('decide', { id: r.id, status: 'rejected' }); }, 'alt'));
+}
+function entry(r) {
+  const c = card(div('row', div('grow', el('b', null, nameOf(r.wid)), el('br'), small(`${r.date} · 📍 ${r.site}${r.loc ? ' · ' + r.loc : ''}`)), badge(r.status)),
+    el('div', null, shiftText(r)), r.note ? el('div', null, r.note) : null, small(L('भेजा: ', 'Sent by: ') + r.by));
+  if (r.photo) c.append(viewPhoto(r.photo));
+  if (data.owner) {
+    if (r.lat) c.append(el('div', null, el('a', { href: `https://maps.google.com/?q=${r.lat},${r.lng}`, target: '_blank', className: 'o' }, '📍 ' + L('नक्शा', 'Map'))));
+    if (r.status === 'pending') c.append(div('row', btn('✔ Approve', () => send('decide', { id: r.id, status: 'approved' })),
+      btn('✖ Reject', () => send('decide', { id: r.id, status: 'rejected' }), 'alt')));
+    c.append(editForm(r));
+  }
+  return c;
+}
+
+const stats = items => div('stats', ...items.map(([v, l, cls]) => div('', el('b', { className: cls || '' }, String(v)), small(l))));
+const balance = p => card(personRow(p), el('br'),
+  stats([[p.days, L('इस महीने दिन', 'Days this month')], [p.overtime + 'h', 'Overtime', 'o'], [rs(p.baaki), L('बाकी पैसा', 'Balance'), 'g']]),
+  small(`${L('कमाया', 'Earned')} ${rs(p.earned)} · ${L('सामान/किराया', 'Material/travel')} ${rs(p.extra)} · Advance ${rs(p.advance)} · ${L('मिला', 'Paid')} ${rs(p.paid)}`));
+
+const TYPES = () => ({ advance: L('👤 Personal / Advance', '👤 Personal / Advance'), material: L('🧱 सामान (अपनी जेब से)', '🧱 Material (own money)'),
+  travel: L('🚌 किराया (अपनी जेब से)', '🚌 Travel (own money)'), payment: '💵 Payment', site: '🏢 Site kharcha' });
+let entryId = newId();  // save hone tak wahi id, taaki paisa do baar na likhe
+function moneyForm(people) {
+  const types = Object.entries(TYPES()).filter(([k]) => data.owner || !['payment', 'site'].includes(k));
+  const type = select(types), who = people ? select(people.map(p => [p.id, p.naam]), people.some(p => p.id === data.me.id) ? data.me.id : people[0] && people[0].id) : null;
+  const amount = input('₹ 200 / 500', { type: 'number' }), note = input(L('विवरण / नोट', 'Note'));
+  const [plabel, photo] = photoInput(L('बिल / पर्ची फोटो (वैकल्पिक)', 'Bill photo (optional)'));
+  return card(h3('💰 ' + L('खर्चा / एडवांस जोड़ें', 'Add kharcha / advance')), who, amount, type, note, plabel, photo,
+    btn(L('खर्चा भेजें', 'Submit'), async () => { const next = await api('money', { id: entryId, wid: who ? who.value : '', type: type.value, amount: amount.value, note: note.value, photo: await photo.read() });
+      entryId = newId(); data = next; render(); }));
+}
+function moneyRow(p) {
+  const c = card(div('row', div('grow', el('b', null, TYPES()[p.type]), el('br'), small(`${p.wid ? nameOf(p.wid) + ' · ' : ''}${p.date} ${p.note}`)),
+    div('right', el('b', null, rs(p.amount)), el('br'), badge(p.status))));
+  if (p.photo) c.append(viewPhoto(p.photo));
+  if (data.owner && p.status === 'pending') c.append(div('row', btn('✔ Approve', () => send('decideMoney', { id: p.id, status: 'approved' })),
+    btn('✖ Reject', () => send('decideMoney', { id: p.id, status: 'rejected' }), 'alt')));
+  if (data.owner) c.append(btn(L('गलत एंट्री cancel', 'Cancel entry'), async () => { if (confirm('Cancel?')) await send('cancel', { id: p.id }); }, 'alt'));
+  return c;
+}
+
+function home() {
+  if (!data.owner) return [card(el('small', null, L('लॉगिन:', 'Logged in as:')), personRow(data.me)), markForm(),
+    ...data.att.filter(r => r.date === data.today).map(entry), moneyForm()];
+  const active = data.workers.filter(w => w.active);
+  const today = data.att.filter(r => r.date === data.today && r.status !== 'rejected');
+  const pending = data.att.filter(r => r.status === 'pending').length + data.money.filter(p => p.status === 'pending').length;
+  const state = w => { const r = today.find(x => x.wid === w.id);
+    return div('right', el('b', null, rs(w.dihaadi) + '/day'), el('br'),
+      el('span', { className: !r ? '' : r.status === 'approved' ? 'g' : 'o' }, !r ? '— Absent' : r.status === 'approved' ? '● Present' : '⏳ Pending')); };
+  return [card(stats([[active.length, 'Total Team'], [today.length, 'Today Present', 'g'], [pending, 'Pending', 'o']])),
+    peopleList(active, w => card(personRow(w, state(w)))),
+    card(h3('🚀 ' + L('त्वरित काम', 'Quick actions')), tap('💬 WhatsApp Report', report), tap('📊 Attendance Board', () => go('board')),
+      tap('💸 Kharcha / Advance', () => go('account')), tap('☁️ Excel Backup', () => { backupAtt(); backupMoney(); }))];
+}
+function team() {
+  return data.me.senior || data.owner ? [markForm(data.people), data.owner ? null : moneyForm(data.people)]
+    : [card(L('साथी की हाज़िरी सिर्फ़ Senior लगा सकते हैं।', 'Only seniors can mark teammates.'))];
+}
+function tagTab() {
+  return [h3('🏷️ ' + L('ठेका / दिहाड़ी अलग करें', 'Tag theka / dihadi')), ...data.tags.slice().reverse().map(r => card(
+    el('b', null, `${nameOf(r.wid)} · ${r.date}`), el('div', null, `${r.hours}h · ${r.site} · ${TNAME[r.type]}`),
+    div('grid', ...TYPE().map(([v, l]) => btn(l, () => send('tag', { id: r.id, type: v, theka: r.hours / 2 }), r.type === v ? '' : 'alt')))))];
+}
+
+// महीने का कैलेंडर: P, H, N2..N8, ?, A
+function monthPicker() { return input('', { type: 'month', value: data.month, max: data.today.slice(0, 7), onchange: e => { viewMonth = e.target.value; run(() => send('me')); } }); }
+function calendar() {
+  const [y, m] = data.month.split('-').map(Number), n = new Date(y, m, 0).getDate();
+  const days = Array.from({ length: n }, (_, i) => data.month + '-' + String(i + 1).padStart(2, '0'));
+  const mark = (wid, d) => { const r = data.board.find(x => x.wid === wid && x.date === d);
+    if (!r) return d > data.today ? el('td') : el('td', { className: 'o' }, 'A');
+    if (r.status === 'pending') return el('td', null, '?');
+    return el('td', { className: 'g' }, (r.hours - r.ot >= 8 ? 'P' : 'H') + (r.ot ? ' N' + r.ot : '')); };
+  return div('scroll', el('table', null, el('tr', null, el('th', null, L('नाम', 'Name')), ...days.map(d => el('th', null, String(Number(d.slice(8)))))),
+    ...data.people.map(p => el('tr', null, el('td', null, p.naam), ...days.map(d => mark(p.id, d))))));
+}
+let boardDate = '';
+function board() {
+  const date = input('', { type: 'date', value: boardDate || data.today, onchange: e => { boardDate = e.target.value; viewMonth = boardDate.slice(0, 7); run(() => send('me')); } });
+  const rows = data.board.filter(r => r.date === date.value);
+  const list = data.people.map(p => { const r = rows.find(x => x.wid === p.id);
+    return card(personRow(p, div('right', r ? el('div', null, (r.hours - r.ot >= 8 ? L('पूरा दिन', 'Full') : L('आधा दिन', 'Half')) + (r.ot ? ' +OT ' + r.ot + 'h' : '')) : null, r ? badge(r.status) : small('Absent')))); });
+  return [h3('📋 ' + L('सबकी हाज़िरी बोर्ड', 'Attendance board')), date, el('br'), ...list,
+    card(h3('🗓️ ' + L('मासिक कैलेंडर', 'Monthly calendar')), monthPicker(), el('p', null, small('P = Full · H = Half · N = Night OT · ? = Pending · A = Absent')), calendar())];
+}
+
+function account() {
+  if (!data.owner) return [balance(data.me), h3(L('खर्चा / पैसा', 'Money entries')), ...data.money.slice().reverse().map(moneyRow),
+    h3(L('मेरी हाज़िरी हिस्ट्री', 'My history')), ...data.att.slice().reverse().map(entry)];
+  return [moneyForm(data.workers.filter(w => w.active)), h3(L('सबका हिसाब', 'All balances')), ...data.workers.filter(w => w.active).map(balance),
+    h3(L('महीने की एंट्री', 'Entries for month')), monthPicker(), el('br'), ...data.money.slice().reverse().map(moneyRow)];
+}
+
+// ---------- Owner ----------
+const approved = () => data.att.filter(r => r.status === 'approved' && r.date.slice(0, 7) === data.month);
+const thekaHours = r => Number(r.theka) || 0;
+function summary() {
+  const units = (cat, f) => approved().filter(r => personById(r.wid).cat === cat).reduce((a, r) => a + f(r) / 8, 0);
+  const box = (title, f) => card(el('b', null, title), el('div', null, `👷 Mason: ${units('mistri', f)} ${L('दिहाड़ी', 'days')}`), el('div', null, `🧱 Labour: ${units('labour', f)} ${L('दिहाड़ी', 'days')}`));
+  return card(h3('📊 ' + L('लेबर सप्लाई बनाम ठेका (Approved)', 'Supply vs Theka (approved)')), monthPicker(), el('br'), el('br'),
+    box('🟢 Labour Supply', r => Number(r.hours) - thekaHours(r)), box('🏗️ Theka', thekaHours),
+    el('b', null, '🏢 ' + L('साइट वाइज', 'By site')),
+    ...data.sites.filter(s => !s.parent).map(s => el('div', null, `${s.naam}: ${approved().filter(r => r.site === s.naam).length} entries`)),
+    el('p', null, el('b', null, '🖨️ Print')),
+    ...data.sites.filter(s => !s.parent).map(s => div('grid', tap(s.naam + ' Full', () => printSheet(s.naam)), tap(s.naam + ' Supply', () => printSheet(s.naam, 'dihadi')), tap(s.naam + ' Theka', () => printSheet(s.naam, 'theka')))),
+    tap('🖨️ Complete Summary', () => printSheet()));
+}
+function printSheet(site, kind) {
+  const hrs = r => kind === 'theka' ? thekaHours(r) : kind === 'dihadi' ? Number(r.hours) - thekaHours(r) : Number(r.hours);
+  const rows = approved().filter(r => (!site || r.site === site) && hrs(r) > 0).sort((a, b) => a.date.localeCompare(b.date));
+  const tr = (tag, cells) => el('tr', null, ...cells.map(c => el(tag, null, String(c))));
+  $('#print').replaceChildren(h3('ROHIT KUMAR BUILDING WORKS'), el('p', null, `${data.month} · ${site || 'All sites'} · ${kind ? TNAME[kind] : 'Full'}`),
+    el('table', null, tr('th', ['Date', 'Name', 'Site', 'Location', 'Hours', 'Days']), ...rows.map(r => tr('td', [r.date, nameOf(r.wid), r.site, r.loc, hrs(r), hrs(r) / 8])),
+      tr('th', ['Total', '', '', '', rows.reduce((a, r) => a + hrs(r), 0), rows.reduce((a, r) => a + hrs(r) / 8, 0)])));
+  print();
+}
+let fType = '', fSite = '';
+function records() {
+  const type = select([['', L('सभी प्रकार', 'All types')], ...TYPE()], fType), site = select([['', 'All Sites'], ...data.sites.filter(s => !s.parent).map(s => [s.naam, s.naam])], fSite);
+  const box = div('');
+  const fill = () => { fType = type.value; fSite = site.value;
+    box.replaceChildren(...data.att.filter(r => r.status !== 'pending' && r.date.slice(0, 7) === data.month && (!fType || r.type === fType) && (!fSite || r.site === fSite)).reverse().map(entry)); };
+  type.onchange = site.onchange = fill; fill();
+  return el('details', null, el('summary', null, '✅ ' + L('सारा रिकॉर्ड (एडिट)', 'All records (edit)')), type, site, el('br'), el('br'), box);
+}
+function workerForm(w) {
+  const id = w.id || newId();
+  const naam = input(L('नाम', 'Name'), { value: w.naam || '' });
+  const cat = select([['mistri', 'Mistri'], ['labour', 'Labour']], w.cat || 'labour');
+  const title = input('Title (Senior Mistri, Tile Specialist...)', { value: w.title || '' });
+  const rate = input('Dihaadi ₹ 780 / 980', { type: 'number', value: w.dihaadi || '' });
+  const mobile = input('Mobile', { inputMode: 'numeric', value: w.mobile || '' });
+  const pin = input(w.id ? L('PIN बदलें (खाली = पुराना)', 'Reset PIN (blank = keep)') : 'PIN (4-6)', { inputMode: 'numeric', maxLength: 6 });
+  const check = (on, text) => { const c = el('input', { type: 'checkbox', checked: on }); c.label = el('p', null, el('label', null, c, text)); return c; };
+  const senior = check(!!w.senior, L('⭐ सीनियर (टीम की हाज़िरी व खर्चा)', '⭐ Senior (team attendance)'));
+  const tagger = check(!!w.tagger, L('🏷️ Tag admin (अधिकतम 6)', '🏷️ Tag admin (max 6)'));
+  const active = check(w.active !== false, L('काम पर है', 'Active'));
+  const [plabel, photo] = photoInput(L('प्रोफ़ाइल फोटो', 'Profile photo'), 96);
+  return div('', naam, cat, title, rate, mobile, pin, senior.label, tagger.label, active.label, plabel, photo,
+    btn(w.id ? 'Save' : '➕ ' + L('वर्कर जोड़ें', 'Add worker'), async () => send('worker', { wid: w.id || id, id, naam: naam.value, cat: cat.value, title: title.value, dihaadi: rate.value,
+      mobile: mobile.value, pin: pin.value, senior: senior.checked, tagger: tagger.checked, active: active.checked, pic: await photo.read() })));
+}
+function siteRow(s) {
+  const naam = input('', { value: s.naam }), on = s.active === '1';
+  const save = active => send('site', { sid: s.id, naam: naam.value, active });
+  return div('', div('row', div('grow', naam), div('', btn('✏️', () => save(on), 'alt')), div('', btn(on ? '✅' : '🚫', () => save(!on), 'alt'))));
+}
+function sitesCard() {
+  const add = (parent, label) => { const naam = input(label); let id = newId();
+    return div('', naam, btn('➕ ' + L('जोड़ें', 'Add'), () => send('site', { id, parent, naam: naam.value, active: true }), 'alt')); };
+  return card(h3('🏢 ' + L('साइट और लोकेशन', 'Sites & locations')), small(L('✅ = दिखेगी, 🚫 = छुपी', '✅ visible, 🚫 hidden')),
+    ...data.sites.filter(s => !s.parent).map(s => el('details', null, el('summary', null, s.naam + (s.active === '1' ? '' : ' 🚫')), siteRow(s),
+      el('p', null, L('लोकेशन:', 'Locations:')), ...data.sites.filter(x => x.parent === s.id).map(siteRow), add(s.id, L('नयी लोकेशन', 'New location')))),
+    add('', L('नयी साइट', 'New site')));
+}
+function ownerTab() {
+  const pa = data.att.filter(r => r.status === 'pending'), pm = data.money.filter(p => p.status === 'pending');
+  return [summary(), card(h3('⬇️ ' + L('Excel डाउनलोड', 'Excel download')), tap('⬇️ ' + L('हाज़िरी Excel', 'Attendance Excel'), backupAtt), tap('⬇️ ' + L('खर्चा Excel', 'Kharcha Excel'), backupMoney)),
+    h3(`⏳ Pending (${pa.length + pm.length})`), ...pa.map(entry), ...pm.map(moneyRow), card(records()),
+    card(el('details', null, el('summary', null, '👷 ' + L('नया वर्कर जोड़ें', 'Add worker') + ` (${data.workers.filter(w => w.active).length})`), workerForm({}))),
+    ...data.workers.map(w => card(personRow(w), el('details', null, el('summary', null, L('बदलें / PIN reset', 'Edit / reset PIN')), workerForm(w)))),
+    sitesCard()];
+}
+
+function report() {
+  const today = data.att.filter(r => r.date === data.today && r.status !== 'rejected');
+  const lines = today.map((r, i) => `${i + 1}. ${nameOf(r.wid)} - ${r.site} - ${shiftText(r)}${r.status === 'pending' ? ' (pending)' : ''}`);
+  open('https://wa.me/?text=' + encodeURIComponent(`*Rohit Kumar Building Works*\n${data.today}\nPresent: ${today.length}\n\n${lines.join('\n')}`));
+}
+function csv(name, rows) {
+  const cell = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const url = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\n')], { type: 'text/csv' }));
+  el('a', { href: url, download: `${name}-${data.month}.csv` }).click();
+}
+const backupAtt = () => csv('hajiri', [['naam', 'date', 'type', 'site', 'location', 'hours', 'night_ot', 'theka_hours', 'status', 'note'],
+  ...data.att.filter(r => r.date.slice(0, 7) === data.month).map(r => [nameOf(r.wid), r.date, r.type, r.site, r.loc, r.hours, r.ot, r.theka, r.status, r.note])]);
+const backupMoney = () => csv('kharcha', [['naam', 'date', 'type', 'amount', 'status', 'note'],
+  ...data.money.filter(p => p.date.slice(0, 7) === data.month).map(p => [p.wid ? nameOf(p.wid) : '', p.date, p.type, p.amount, p.status, p.note])]);
+
+const go = t => { tab = t; render(); scrollTo(0, 0); };
+function render() {
+  document.body.className = light ? 'light' : '';
+  document.documentElement.lang = lang;
+  header();
+  if (!data) { $('nav').replaceChildren(); return loginScreen(); }
+  const tabs = [['home', '🏠', 'होम', 'Home'], ['team', '👥', 'टीम', 'Team'], ...(data.me.tagger ? [['tag', '🏷️', 'टैग', 'Tag']] : []), ['board', '📋', 'बोर्ड', 'Board'], ['account', '💳', 'खाता', 'Account'],
+    ...(data.owner ? [['owner', '🔒', 'मालिक', 'Owner']] : [])];
+  $('nav').replaceChildren(...tabs.map(([v, i, hi, en]) => el('button', { className: tab === v ? 'on' : '', onclick: () => { go(v); run(() => send('me')); } }, el('b', null, i), L(hi, en))));
+  $('main').replaceChildren(...({ home, team, tag: tagTab, board, account, owner: ownerTab })[tab]().filter(Boolean));
+}
+
+addEventListener('online', header); addEventListener('offline', header);
+async function start() {
+  if (token) await send('me'); else { names = await api('names'); render(); }
+}
+if (API === 'PASTE_EXEC_URL') { header(); $('#msg').textContent = 'Setup baaki hai: file mein /exec link daalein'; }
+else run(start);
+</script>
+</body>
+</html>
